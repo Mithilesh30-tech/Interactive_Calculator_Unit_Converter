@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CalcSpace | Calculator & Converter</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-icon">∑</span> calc<span>space</span></a>
+    <span class="top-note"><i></i> YOUR EVERYDAY MATH TOOLKIT</span>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div class="eyebrow">CALCULATE · CONVERT · SIMPLIFY</div>
+      <h1>Numbers made<br><span>easy.</span></h1>
+      <p>One simple place for everyday calculations and quick conversions. Do the math, switch units, or check currency values in just a few clicks.</p>
+      <div class="feature-row">
+        <div class="feature-icon">＋</div><div><strong>Quick calculations</strong><small>Everyday arithmetic, made simple</small></div>
+      </div>
+      <div class="feature-row">
+        <div class="feature-icon">↔</div><div><strong>Useful conversions</strong><small>Length, weight, temperature and more</small></div>
+      </div>
+      <div class="feature-row">
+        <div class="feature-icon">¤</div><div><strong>Currency conversion</strong><small>Rates fetched online when you convert</small></div>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="card-head">
+        <div><span class="card-kicker">YOUR TOOLKIT</span><h2>What do you need?</h2></div>
+        <div class="spark">✦</div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="calculator">Calculator</button>
+        <button class="tab" data-tab="units">Unit converter</button>
+        <button class="tab" data-tab="currency">Currency</button>
+      </div>
+
+      <section class="panel active" id="calculator">
+        <label>FIRST NUMBER</label>
+        <input id="first" type="number" step="any" placeholder="Enter a number">
+        <label>OPERATION</label>
+        <select id="operation">
+          <option value="add">Addition (+)</option>
+          <option value="subtract">Subtraction (−)</option>
+          <option value="multiply">Multiplication (×)</option>
+          <option value="divide">Division (÷)</option>
+          <option value="modulo">Remainder (%)</option>
+        </select>
+        <label>SECOND NUMBER</label>
+        <input id="second" type="number" step="any" placeholder="Enter another number">
+        <button class="primary-btn" id="calculateBtn">Calculate result <span>→</span></button>
+        <div class="result-box"><small>RESULT</small><strong id="calcResult">Your answer appears here</strong></div>
+      </section>
+
+      <section class="panel" id="units">
+        <label>CONVERSION TYPE</label>
+        <select id="unitCategory">
+          <option value="length">Length</option><option value="weight">Weight</option>
+          <option value="temperature">Temperature</option><option value="time">Time</option>
+        </select>
+        <label>VALUE</label><input id="unitValue" type="number" step="any" placeholder="Enter value">
+        <div class="two-col">
+          <div><label>FROM</label><select id="fromUnit"></select></div>
+          <div><label>TO</label><select id="toUnit"></select></div>
+        </div>
+        <button class="primary-btn" id="unitBtn">Convert units <span>→</span></button>
+        <div class="result-box"><small>CONVERTED VALUE</small><strong id="unitResult">Your answer appears here</strong></div>
+      </section>
+
+      <section class="panel" id="currency">
+        <label>AMOUNT</label><input id="currencyAmount" type="number" min="0" step="any" placeholder="Enter amount">
+        <div class="two-col">
+          <div><label>FROM</label><select id="currencyFrom"></select></div>
+          <div><label>TO</label><select id="currencyTo"></select></div>
+        </div>
+        <button class="primary-btn" id="currencyBtn">Convert currency <span>→</span></button>
+        <div class="result-box"><small>CONVERTED AMOUNT</small><strong id="currencyResult">Your answer appears here</strong><p id="currencyDate"></p></div>
+        <p class="disclaimer">Exchange rates are provided by Frankfurter and may not be real-time market quotes.</p>
+      </section>
+
+      <p class="feedback" id="feedback" role="alert"></p>
+      <div class="card-foot"><span>Simple tools. Clear answers.</span><span>CalcSpace</span></div>
+    </section>
+  </main>
+
+  <footer><span>CALCSPACE · INTERACTIVE CALCULATOR & UNIT CONVERTER</span><span>MADE FOR EVERYDAY USE</span></footer>
+
+  <script>
+    const tabButtons = document.querySelectorAll(".tab");
+    const panels = document.querySelectorAll(".panel");
+    const feedback = document.getElementById("feedback");
+
+    tabButtons.forEach(button => button.addEventListener("click", () => {
+      tabButtons.forEach(item => item.classList.toggle("active", item === button));
+      panels.forEach(panel => panel.classList.toggle("active", panel.id === button.dataset.tab));
+      feedback.textContent = "";
+    }));
+
+    async function postJSON(url, payload) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Something went wrong.");
+      return data;
+    }
+
+    document.getElementById("calculateBtn").addEventListener("click", async () => {
+      feedback.textContent = "";
+      try {
+        const data = await postJSON("/calculate", {
+          first: document.getElementById("first").value,
+          second: document.getElementById("second").value,
+          operation: document.getElementById("operation").value
+        });
+        document.getElementById("calcResult").textContent = Number(data.result.toFixed(8)).toLocaleString();
+      } catch (error) { feedback.textContent = error.message; }
+    });
+
+    const unitOptions = {
+      length: ["meter", "kilometer", "centimeter", "millimeter", "mile", "yard", "foot", "inch"],
+      weight: ["kilogram", "gram", "milligram", "pound", "ounce"],
+      temperature: ["celsius", "fahrenheit", "kelvin"],
+      time: ["second", "minute", "hour", "day"]
+    };
+    const unitLabels = {
+      meter:"Meter", kilometer:"Kilometer", centimeter:"Centimeter", millimeter:"Millimeter",
+      mile:"Mile", yard:"Yard", foot:"Foot", inch:"Inch", kilogram:"Kilogram",
+      gram:"Gram", milligram:"Milligram", pound:"Pound", ounce:"Ounce",
+      celsius:"Celsius (°C)", fahrenheit:"Fahrenheit (°F)", kelvin:"Kelvin (K)",
+      second:"Second", minute:"Minute", hour:"Hour", day:"Day"
+    };
+
+    function updateUnitOptions() {
+      const category = document.getElementById("unitCategory").value;
+      const from = document.getElementById("fromUnit");
+      const to = document.getElementById("toUnit");
+      const options = unitOptions[category];
+      from.innerHTML = options.map(unit => `<option value="${unit}">${unitLabels[unit]}</option>`).join("");
+      to.innerHTML = options.map(unit => `<option value="${unit}">${unitLabels[unit]}</option>`).join("");
+      to.selectedIndex = Math.min(1, options.length - 1);
+    }
+    document.getElementById("unitCategory").addEventListener("change", updateUnitOptions);
+    updateUnitOptions();
+
+    document.getElementById("unitBtn").addEventListener("click", async () => {
+      feedback.textContent = "";
+      try {
+        const data = await postJSON("/convert-unit", {
+          value: document.getElementById("unitValue").value,
+          category: document.getElementById("unitCategory").value,
+          from_unit: document.getElementById("fromUnit").value,
+          to_unit: document.getElementById("toUnit").value
+        });
+        document.getElementById("unitResult").textContent = Number(data.result.toFixed(8)).toLocaleString();
+      } catch (error) { feedback.textContent = error.message; }
+    });
+
+    const currencies = [
+      ["USD","US Dollar"],["EUR","Euro"],["GBP","British Pound"],["INR","Indian Rupee"],
+      ["JPY","Japanese Yen"],["CAD","Canadian Dollar"],["AUD","Australian Dollar"],
+      ["CHF","Swiss Franc"],["CNY","Chinese Yuan"],["SGD","Singapore Dollar"],
+      ["NZD","New Zealand Dollar"],["BRL","Brazilian Real"],["ZAR","South African Rand"]
+    ];
+    const currencyOptions = currencies.map(([code,name]) => `<option value="${code}">${code} — ${name}</option>`).join("");
+    document.getElementById("currencyFrom").innerHTML = currencyOptions;
+    document.getElementById("currencyTo").innerHTML = currencyOptions;
+    document.getElementById("currencyFrom").value = "USD";
+    document.getElementById("currencyTo").value = "INR";
+
+    document.getElementById("currencyBtn").addEventListener("click", async () => {
+      feedback.textContent = "";
+      const button = document.getElementById("currencyBtn");
+      button.disabled = true;
+      button.innerHTML = "Converting...";
+      try {
+        const data = await postJSON("/convert-currency", {
+          amount: document.getElementById("currencyAmount").value,
+          from_currency: document.getElementById("currencyFrom").value,
+          to_currency: document.getElementById("currencyTo").value
+        });
+        const formatted = Number(data.result.toFixed(4)).toLocaleString();
+        document.getElementById("currencyResult").textContent = `${formatted} ${data.to_currency}`;
+        document.getElementById("currencyDate").textContent = data.date ? `Rate date: ${data.date}` : "";
+      } catch (error) { feedback.textContent = error.message; }
+      finally { button.disabled = false; button.innerHTML = 'Convert currency <span>→</span>'; }
+    });
+  </script>
+</body>
+</html>
